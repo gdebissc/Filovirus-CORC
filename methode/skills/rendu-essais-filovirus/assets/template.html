@@ -1,0 +1,625 @@
+<title>Essais cliniques Filovirus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+/* Layout : registre de veille — en-tête compact, filtres, puis une liste par catégorie ; une ligne = un essai, détail repliable. */
+:root {
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --fg: #142329;
+  --muted: #5b6b70;
+  --line: #d9e1e2;
+  --accent: #0e6a70;          /* pétrole : barres, liens, focus */
+  --accent-soft: #d6ebec;
+  --track: #e6ecec;
+  --second: #b0661c;          /* chiffre secondaire */
+  --second-soft: #f3e3cf;
+  --stage0: #8a979b;
+  --popover: #ffffff;
+  --shadow: 0 6px 24px rgba(20, 35, 41, .14);
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f181b; --surface: #152126; --fg: #e3ecee; --muted: #93a5aa; --line: #26363c;
+    --accent: #5fc0c6; --accent-soft: #1d3a3e; --track: #22323a; --second: #e2a463; --second-soft: #3d2c19;
+    --stage0: #6f8186; --popover: #1a2a30; --shadow: 0 6px 24px rgba(0, 0, 0, .5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f181b; --surface: #152126; --fg: #e3ecee; --muted: #93a5aa; --line: #26363c;
+  --accent: #5fc0c6; --accent-soft: #1d3a3e; --track: #22323a; --second: #e2a463; --second-soft: #3d2c19;
+  --stage0: #6f8186; --popover: #1a2a30; --shadow: 0 6px 24px rgba(0, 0, 0, .5); color-scheme: dark;
+}
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.45; }
+.app { max-width: 1180px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; display: grid; gap: 22px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* En-tête */
+.head { display: grid; gap: 6px; }
+.head h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 4vw, 34px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.head p { margin: 0; color: var(--muted); max-width: 70ch; }
+.meta-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.ai-badge { font-size: 11.5px; font-weight: 500; letter-spacing: .03em; color: var(--second); background: var(--second-soft); border: 1px solid color-mix(in srgb, var(--second) 35%, transparent); border-radius: 999px; padding: 2px 10px; }
+.head .asof { font-family: var(--font-data); font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+
+/* Barre d'outils */
+.tools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
+.filters { display: grid; gap: 8px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 4px; }
+.chips-virus .chip { font-size: 12.5px; padding: 3px 10px; }
+.chip { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
+.chip b { font-family: var(--font-data); font-weight: 500; font-size: 12px; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip[aria-pressed="true"] b { color: var(--bg); opacity: .75; }
+.search { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 6px 10px; width: min(100%, 260px); }
+
+/* Légende */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 12px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 18px; height: 8px; border-radius: 2px; background: var(--accent); display: inline-block; }
+.swatch.sec { background: repeating-linear-gradient(135deg, var(--second) 0 3px, var(--second-soft) 3px 6px); }
+
+/* Sections */
+.section { display: grid; gap: 10px; }
+.section h2 { font-family: var(--font-display); font-weight: 500; font-size: 21px; margin: 0; display: flex; gap: 10px; align-items: baseline; }
+.section h2 small { font-family: var(--font-data); font-size: 12px; font-weight: 400; color: var(--muted); }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cols, .trial-main { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 2fr) 84px 84px 112px; gap: 14px; align-items: start; padding: 12px 16px; }
+.cols { padding-block: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
+.trial + .trial { border-top: 1px solid var(--line); }
+.trial-main > * { min-width: 0; }
+
+/* Nom + badge de phase */
+.name { display: flex; gap: 10px; align-items: flex-start; }
+.phase { flex: none; min-width: 34px; height: 24px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font-family: var(--font-data); font-size: 11px; font-weight: 500; letter-spacing: .02em; color: var(--surface); background: var(--accent); margin-top: 1px; }
+.phase[data-tier="1"] { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); color: var(--fg); }
+.phase[data-tier="2"] { background: color-mix(in srgb, var(--accent) 78%, var(--surface)); }
+.phase[data-tier="3"] { background: var(--accent); }
+.phase[data-tier="0"] { background: transparent; color: var(--stage0); border: 1.5px dashed var(--stage0); }
+.phase[data-tier="obs"] { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 999px; }
+.name-text { display: grid; gap: 2px; min-width: 0; }
+.name-text strong { font-weight: 600; font-size: 14.5px; }
+.agent { font-family: var(--font-data); font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.objet { color: var(--muted); font-size: 12.5px; }
+.ref { font-family: var(--font-data); font-size: 11.5px; overflow-wrap: anywhere; }
+.statut { font-size: 13px; }
+
+/* Inclusions */
+.incl { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; cursor: help; display: grid; gap: 5px; width: calc(100% + 12px); }
+.incl:hover, .incl[aria-expanded="true"] { background: var(--accent-soft); }
+.bar { position: relative; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.bar .sec { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(135deg, var(--second) 0 3px, var(--second-soft) 3px 6px); }
+.bar .off { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+.nums { font-family: var(--font-data); font-size: 12.5px; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.nums .n { font-weight: 500; font-size: 14px; }
+.nums .sec-n { color: var(--second); }
+.nums .pct { color: var(--muted); }
+.arms { display: grid; gap: 1px; font-size: 11.5px; color: var(--muted); }
+.arms span { font-family: var(--font-data); color: var(--fg); }
+.date { font-family: var(--font-data); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.more { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap; justify-self: end; }
+.more:hover { border-color: var(--accent); }
+
+/* Détail */
+.detail { padding: 4px 16px 16px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px 24px; font-size: 13px; }
+.detail dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.detail dd { margin: 0; }
+.detail ul { margin: 0; padding-left: 16px; }
+.detail .wide { grid-column: 1 / -1; }
+
+/* Bulle */
+.pop { position: absolute; z-index: 20; width: min(360px, calc(100vw - 32px)); background: var(--popover); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 12px 14px; font-size: 12.5px; display: grid; gap: 10px; }
+.pop h4 { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+.pop h4 em { font-style: normal; color: var(--second); }
+.pop p { margin: 0; }
+.pop .src { margin: 3px 0 0; padding-left: 16px; }
+.empty { color: var(--muted); padding: 14px 16px; margin: 0; }
+.foot { color: var(--muted); font-size: 12px; margin: 0; max-width: 80ch; }
+
+@media (max-width: 860px) {
+  .cols { display: none; }
+  .trial-main { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .trial-main .name { grid-column: 1 / -1; }
+  .trial-main .ref, .trial-main .statut, .trial-main .incl-cell { grid-column: 1 / -1; }
+  .trial-main .ref::before { content: "Réf. "; color: var(--muted); font-family: var(--font-body); }
+  .trial-main .date-d::before { content: "Données au "; }
+  .trial-main .date-v { display: none; }
+  .detail { padding-left: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar .off, .bar .sec { transition: width .5s ease-out; }
+}
+
+/* Bascule de langue */
+.lang { display: inline-flex; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; overflow: hidden; }
+.lang button { font: inherit; font-family: var(--font-data); font-size: 11.5px; letter-spacing: .04em; border: 0; background: none; color: var(--muted); padding: 3px 9px; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.lang button + button { border-left: 1px solid var(--line); }
+
+/* Menu des molécules : même gabarit que les puces, une seule valeur à la fois. */
+.chips-mol { gap: 8px; }
+.select { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 4px 30px 4px 12px; max-width: min(100%, 340px); cursor: pointer; appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.select.active { background-color: var(--fg); color: var(--bg); border-color: var(--fg);
+  background-image: linear-gradient(45deg, transparent 50%, var(--bg) 50%), linear-gradient(135deg, var(--bg) 50%, transparent 50%); }
+
+/* Barres par bras : une barre par bras, cible connue ou non. */
+.arms { display: grid; gap: 6px; margin-top: 2px; }
+.arm { display: grid; gap: 2px; }
+.arm-name { font-size: 11px; color: var(--muted); line-height: 1.25; }
+.arm-row { display: flex; align-items: center; gap: 8px; }
+.bar-arm { flex: 1 1 auto; height: 14px; border-radius: 4px; min-width: 60px; }
+.bar-arm .off, .bar-arm .sec { border-radius: 4px; }
+.bar-label { font-family: var(--font-data); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
+.bar-label .sec-n { color: var(--second); }
+/* Cible inconnue : piste grise, effectif inscrit au milieu. */
+.bar.unknown { background: var(--track); display: grid; place-items: center; }
+.bar.unknown .bar-in { font-family: var(--font-data); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); line-height: 1; }
+</style>
+
+<div class="app">
+  <header class="head">
+    <h1 id="t-title">Essais cliniques Filovirus</h1>
+    <p id="t-sub">Vaccins, traitements antiviraux et prophylaxie post-exposition, études observationnelles : un suivi des inclusions, revérifié chaque semaine sur les registres et les sources officielles.</p>
+    <div class="meta-line">
+      <span class="ai-badge" id="t-badge">Données collectées par IA</span>
+      <span class="asof" id="asof">—</span>
+      <span class="lang" id="lang" role="group" aria-label="Langue / Language"></span>
+    </div>
+  </header>
+
+  <div class="tools">
+    <div class="filters">
+      <div class="chips" role="group" aria-label="Catégorie" id="chips"></div>
+      <div class="chips chips-virus" role="group" aria-label="Virus" id="chips-virus"></div>
+      <div class="chips chips-mol"><label class="chips-label" for="mol" id="t-mol">Molécule</label><select class="select" id="mol"></select></div>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Rechercher un essai, un produit, un pays…" aria-label="Rechercher">
+  </div>
+
+  <div class="legend" id="legend" aria-label="Légende"></div>
+
+  <main id="sections" style="display:grid;gap:26px"></main>
+
+  <p class="foot" id="t-foot"></p>
+</div>
+
+<div class="pop" id="pop" role="tooltip" hidden></div>
+
+<script type="application/json" id="essais-data">__DATA__</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('essais-data').textContent);
+  const ESSAIS = Array.isArray(DATA) ? DATA : (DATA.essais || []);
+
+  /* Deux langues, une seule source de données : les nombres, les dates, les URL et les
+     numéros de registre ne sont stockés qu'une fois et sont affichés tels quels dans les
+     deux langues. Seuls les textes libres ont un jumeau « _en » (objet_en, statut_en,
+     but_en, commentaire_en, nom_en, label_en…). Faute de jumeau, le texte français est
+     affiché en anglais : on perd la traduction, jamais l'information. */
+  const CATS = ['Vaccins', 'Traitements et PEP', 'Études observationnelles'];
+  const UI = {
+    fr: {
+      htmlLang: 'fr', locale: 'fr-FR',
+      title: 'Essais cliniques Filovirus',
+      sub: "Vaccins, traitements antiviraux et prophylaxie post-exposition, études observationnelles : un suivi des inclusions, revérifié chaque semaine sur les registres et les sources officielles.",
+      badge: 'Données collectées par IA',
+      asof: (n, d) => `${n} études suivies · dernière vérification le ${d}`,
+      cats: { 'Vaccins': 'Vaccins', 'Traitements et PEP': 'Traitements antiviraux et PEP', 'Études observationnelles': 'Études observationnelles' },
+      all: 'Toutes', allVirus: 'Tous', virusLabel: 'Virus', allVirusTitle: 'Tous les virus',
+      search: 'Rechercher un essai, un produit, un pays…', searchAria: 'Rechercher',
+      virusNames: { BDBV: 'Bundibugyo', EBOV: 'Ebola Zaïre', SUDV: 'Soudan', TAFV: 'Taï Forest', MARV: 'Marburg', RAVV: 'Ravn', Filovirus: 'Plusieurs filovirus' },
+      legend: [['3', 'III', "phase de l'essai"], ['0', '0', 'annoncé, non commencé'], ['obs', 'OBS', 'observationnel']],
+      legendOff: 'inclusions, source officielle', legendSec: 'chiffre plus récent, source secondaire*',
+      foot: "* Chiffre publié seulement par une source secondaire (presse, analyse indépendante), non confirmé par le promoteur. Survolez ou touchez les inclusions pour voir les commentaires et les sources. « n.d. » : non disponible publiquement.",
+      cols: ['Étude', 'Référence', 'Phase · statut', 'Inclusions / cible', 'Données au', 'Vérifié le', ''],
+      nd: 'n.d.', targetNd: 'cible n.d.',
+      studies: (n) => `${n} ${n > 1 ? 'études' : 'étude'}`, outOf: (a, b) => `${a} sur ${b}`,
+      noVirus: 'Aucun essai sur ce virus dans cette catégorie.', noMatch: 'Aucun essai ne correspond à la recherche.',
+      phase0: 'Stade 0 : annoncé, non commencé', phaseObs: 'Étude observationnelle', phaseN: (p) => `Phase ${p}`,
+      inclAria: (e) => `Inclusions de ${e} : commentaires et sources`, barAria: (a, b) => `${a} inclus sur une cible de ${b}`,
+      on: 'au', more: 'Montrer plus', less: 'Masquer',
+      popIncl: 'Inclusions', popTarget: 'Cible', popRecent: 'Chiffre récent', popSec: 'source secondaire',
+      popArm: (n) => `Bras : ${n}`, popEmpty: 'Aucun commentaire ni source pour ces chiffres.',
+      pis: 'Investigateurs principaux', sponsors: 'Sponsors', countries: "Pays d'inclusion", aim: "But de l'étude", arms: 'Bras', links: 'Liens',
+      noTarget: 'cible inconnue',
+      molLabel: 'Molécule', molAll: 'Toutes les molécules', molNone: "Sans produit à l'étude", noFilter: 'Aucun essai ne correspond aux filtres dans cette catégorie.',
+    },
+    en: {
+      htmlLang: 'en', locale: 'en-GB',
+      title: 'Filovirus clinical trials',
+      sub: 'Vaccines, antiviral treatments and post-exposure prophylaxis, observational studies: enrolment tracked and re-checked every week against registries and official sources.',
+      badge: 'Data collected by AI',
+      asof: (n, d) => `${n} studies tracked · last checked ${d}`,
+      cats: { 'Vaccins': 'Vaccines', 'Traitements et PEP': 'Antiviral treatments and PEP', 'Études observationnelles': 'Observational studies' },
+      all: 'All', allVirus: 'All', virusLabel: 'Virus', allVirusTitle: 'All viruses',
+      search: 'Search a trial, a product, a country…', searchAria: 'Search',
+      virusNames: { BDBV: 'Bundibugyo', EBOV: 'Ebola Zaire', SUDV: 'Sudan', TAFV: 'Taï Forest', MARV: 'Marburg', RAVV: 'Ravn', Filovirus: 'Several filoviruses' },
+      legend: [['3', 'III', 'trial phase'], ['0', '0', 'announced, not started'], ['obs', 'OBS', 'observational']],
+      legendOff: 'enrolment, official source', legendSec: 'more recent figure, secondary source*',
+      foot: '* Figure published only by a secondary source (press, independent analysis), not confirmed by the sponsor. Hover or tap the enrolment figures to see the comments and sources. "n.a.": not publicly available.',
+      cols: ['Study', 'Reference', 'Phase · status', 'Enrolled / target', 'Data as of', 'Checked on', ''],
+      nd: 'n.a.', targetNd: 'target n.a.',
+      studies: (n) => `${n} ${n > 1 ? 'studies' : 'study'}`, outOf: (a, b) => `${a} of ${b}`,
+      noVirus: 'No trial on this virus in this category.', noMatch: 'No trial matches the search.',
+      phase0: 'Stage 0: announced, not started', phaseObs: 'Observational study', phaseN: (p) => `Phase ${p}`,
+      inclAria: (e) => `Enrolment in ${e}: comments and sources`, barAria: (a, b) => `${a} enrolled out of a target of ${b}`,
+      on: 'as of', more: 'Show more', less: 'Hide',
+      popIncl: 'Enrolment', popTarget: 'Target', popRecent: 'Recent figure', popSec: 'secondary source',
+      popArm: (n) => `Arm: ${n}`, popEmpty: 'No comment or source for these figures.',
+      pis: 'Principal investigators', sponsors: 'Sponsors', countries: 'Enrolling countries', aim: 'Study aim', arms: 'Arms', links: 'Links',
+      noTarget: 'target unknown',
+      molLabel: 'Molecule', molAll: 'All molecules', molNone: 'No product under study', noFilter: 'No trial matches the filters in this category.',
+    },
+  };
+
+  // mol : '' = toutes ; AUCUNE = études sans produit ; sinon le nom français du produit.
+  const AUCUNE = '__aucune__';
+  const state = { cat: 'Toutes', virus: 'Tous', q: '', lang: 'fr', mol: '' };
+  try { const s = localStorage.getItem('filovirus-lang'); if (s === 'en' || s === 'fr') state.lang = s; } catch (e) {}
+  const L = () => UI[state.lang];
+
+  // Texte traduit : le jumeau « _en » en anglais, le texte français à défaut.
+  const T = (o, k) => { if (!o) return undefined; const v = state.lang === 'en' ? o[k + '_en'] : null; return (typeof v === 'string' && v.trim()) ? v : o[k]; };
+  const TA = (o, k) => { if (!o) return []; const v = state.lang === 'en' ? o[k + '_en'] : null; return (Array.isArray(v) && v.length) ? v : (o[k] || []); };
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null;
+  const link = (s) => {
+    const url = safeUrl(s && s.url);
+    const label = T(s, 'label') || url || '';
+    if (!url) return el('span', null, label);
+    const a = el('a', null, label); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
+  };
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : null;
+  const fmtNum = (n) => new Intl.NumberFormat(L().locale).format(n);
+  // Un chiffre vient du même champ dans les deux langues ; seule sa mise en forme change.
+  const showNum = (o) => { if (!o) return L().nd; const t = T(o, 'texte'); if (t) return t; const n = num(o.n); return n === null ? L().nd : fmtNum(n); };
+  const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // En anglais, JJ/MM/AAAA devient « 10 Oct 2026 » : même date, lecture non ambiguë pour un lecteur anglophone.
+  const fmtDate = (d) => {
+    if (!d) return L().nd;
+    if (state.lang !== 'en') return d;
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d);
+    if (!m) return d === 'n.d.' ? L().nd : d;
+    return `${+m[1]} ${MONTHS_EN[+m[2] - 1]} ${m[3]}`;
+  };
+  const shortDate = (d) => {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d || '');
+    if (!m) return d || '';
+    return state.lang === 'en' ? `${+m[1]} ${MONTHS_EN[+m[2] - 1]}` : `${m[1]}/${m[2]}`;
+  };
+  const toTime = (s) => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : -Infinity; };
+  const tierOf = (p) => {
+    p = String(p || '').toUpperCase();
+    if (p === '0') return '0';
+    if (p === 'OBS') return 'obs';
+    if (p.includes('III')) return '3';
+    if (p.includes('II')) return '2';
+    return '1';
+  };
+  const agentOf = (t) => t.agent || 'n.d.';
+  /* Molécules d'un essai : un nom ou une liste (plateformes à plusieurs produits). Le
+     nom français sert de clé au menu ; molecule_en, même ordre, donne le libellé anglais. */
+  const molsOf = (t) => { const m = t.molecule; return (Array.isArray(m) ? m : (m ? [m] : [])).map((x) => String(x).trim()).filter(Boolean); };
+  const MOL_EN = new Map();
+  ESSAIS.forEach((t) => {
+    const fr = molsOf(t), en = Array.isArray(t.molecule_en) ? t.molecule_en : (t.molecule_en ? [t.molecule_en] : []);
+    fr.forEach((k, i) => { if (en[i] && !MOL_EN.has(k)) MOL_EN.set(k, String(en[i]).trim()); });
+  });
+  const molLabel = (k) => state.lang === 'en' ? (MOL_EN.get(k) || k) : k;
+  const latest = ESSAIS.reduce((a, t) => toTime(t.date_verif) > toTime(a) ? t.date_verif : a, '');
+  const agents = [...new Set(ESSAIS.map(agentOf))].sort((a, b) => ESSAIS.filter((t) => agentOf(t) === b).length - ESSAIS.filter((t) => agentOf(t) === a).length || a.localeCompare(b));
+
+  // Bulle commentaires + sources
+  const pop = document.getElementById('pop');
+  let popOwner = null, pinned = false, hideTimer = null;
+  const block = (title, o, isSec) => {
+    if (!o) return null;
+    const comment = T(o, 'commentaire');
+    const hasText = comment || (o.sources && o.sources.length) || o.date;
+    if (!hasText) return null;
+    const d = el('div');
+    const h = el('h4'); h.textContent = title; if (isSec) { h.append(' '); h.append(el('em', null, L().popSec)); }
+    d.append(h);
+    const line = [];
+    if (o.n != null || T(o, 'texte')) line.push(showNum(o));
+    if (o.date) line.push(`${L().on} ${fmtDate(o.date)}`);
+    if (line.length) d.append(el('p', null, line.join(' ')));
+    if (comment) d.append(el('p', null, comment));
+    if (o.sources && o.sources.length) {
+      const ul = el('ul', 'src'); o.sources.forEach((s) => { const li = el('li'); li.append(link(s)); ul.append(li); }); d.append(ul);
+    }
+    return d;
+  };
+  const fillPop = (t) => {
+    pop.replaceChildren();
+    const parts = [block(L().popIncl, t.inclusions), block(L().popTarget, t.cible), t.secondaire ? block(L().popRecent, t.secondaire, true) : null];
+    (t.bras || []).filter((b) => T(b, 'note') || b.date).forEach((b) => parts.push(block(L().popArm(T(b, 'nom')), { n: b.n, texte: b.texte, texte_en: b.texte_en, date: b.date, commentaire: T(b, 'note'), sources: b.sources })));
+    parts.filter(Boolean).forEach((p) => pop.append(p));
+    if (!pop.childElementCount) pop.append(el('p', null, L().popEmpty));
+  };
+  const place = (btn) => {
+    const r = btn.getBoundingClientRect();
+    pop.hidden = false;
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let left = r.left + window.scrollX;
+    left = Math.max(window.scrollX + 16, Math.min(left, window.scrollX + document.documentElement.clientWidth - w - 16));
+    let top = r.bottom + window.scrollY + 8;
+    if (r.bottom + h + 16 > window.innerHeight && r.top - h - 8 > 0) top = r.top + window.scrollY - h - 8;
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  };
+  const openPop = (btn, t, pin) => {
+    clearTimeout(hideTimer);
+    if (popOwner && popOwner !== btn) popOwner.setAttribute('aria-expanded', 'false');
+    popOwner = btn; pinned = !!pin; fillPop(t); place(btn); btn.setAttribute('aria-expanded', 'true');
+  };
+  const closePop = () => { pop.hidden = true; pinned = false; if (popOwner) popOwner.setAttribute('aria-expanded', 'false'); popOwner = null; };
+  const softClose = () => { if (pinned) return; hideTimer = setTimeout(closePop, 180); };
+  pop.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+  pop.addEventListener('mouseleave', softClose);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+  document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target) && !(popOwner && popOwner.contains(e.target))) closePop(); });
+  window.addEventListener('resize', () => { if (popOwner && !pop.hidden) place(popOwner); });
+
+  /* Une barre par bras. Cible connue : barre de progression et « inclus / cible » à côté.
+     Cible inconnue : piste grise et effectif inscrit au milieu, pour ne jamais suggérer une
+     cible qu'on ignore. Un chiffre secondaire plus récent prolonge la barre en hachuré et
+     garde son astérisque, comme sur la barre principale. */
+  const armRow = (b) => {
+    const row = el('div', 'arm');
+    row.append(el('div', 'arm-name', T(b, 'nom')));
+    const line = el('div', 'arm-row');
+    const inc = num(b.n), cib = num(b.cible), sec = num(b.secondaire && b.secondaire.n);
+    const bar = el('div', 'bar bar-arm'); bar.setAttribute('role', 'img');
+    if (cib && cib > 0) {
+      const pOff = inc !== null ? Math.min(100, inc / cib * 100) : 0;
+      const pSec = sec !== null ? Math.min(100, sec / cib * 100) : 0;
+      if (pSec > pOff) { const x = el('div', 'sec'); x.style.width = Math.max(pSec, 1.5) + '%'; bar.append(x); }
+      if (inc !== null) { const o = el('div', 'off'); o.style.width = Math.max(pOff, inc > 0 ? 1.5 : 0) + '%'; bar.append(o); }
+      bar.setAttribute('aria-label', L().barAria(showNum(b), fmtNum(cib)));
+      const lab = el('div', 'bar-label');
+      lab.append(document.createTextNode(`${showNum(b)} / ${fmtNum(cib)}`));
+      if (sec !== null && sec > (inc === null ? -1 : inc)) lab.append(el('span', 'sec-n', ` ${fmtNum(sec)}*`));
+      line.append(bar, lab);
+    } else {
+      bar.classList.add('unknown');
+      bar.append(el('span', 'bar-in', showNum(b)));
+      bar.setAttribute('aria-label', `${showNum(b)} — ${L().noTarget}`);
+      bar.title = L().noTarget;
+      line.append(bar);
+    }
+    row.append(line);
+    return row;
+  };
+
+  // Une ligne d'essai
+  const trialRow = (t) => {
+    const art = el('article', 'trial'); art.id = 'essai-' + t.id;
+    const main = el('div', 'trial-main');
+
+    const name = el('div', 'name');
+    const badge = el('span', 'phase', String(t.phase || '?').toUpperCase());
+    badge.dataset.tier = tierOf(t.phase);
+    badge.title = t.phase === '0' ? L().phase0 : (String(t.phase).toUpperCase() === 'OBS' ? L().phaseObs : L().phaseN(t.phase));
+    const nt = el('div', 'name-text');
+    const strong = el('strong', null, T(t, 'etude'));
+    const head = el('div'); head.append(strong); if (t.agent) head.append(el('span', 'agent', t.agent));
+    nt.append(head); const objet = T(t, 'objet'); if (objet) nt.append(el('span', 'objet', objet));
+    name.append(badge, nt);
+
+    const ref = el('div', 'ref');
+    const refs = (t.reference || []).filter((r) => r && (r.label || r.label_en));
+    if (refs.length) refs.forEach((r, i) => { if (i) ref.append(document.createTextNode(' · ')); ref.append(link(r)); });
+    else ref.append(document.createTextNode(L().nd));
+
+    const statut = el('div', 'statut', T(t, 'statut') || L().nd);
+
+    // Inclusions : barre + chiffres + bras
+    const cell = el('div', 'incl-cell');
+    const btn = el('button', 'incl'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', L().inclAria(T(t, 'etude')));
+    const inc = num(t.inclusions && t.inclusions.n), cib = num(t.cible && t.cible.n), sec = num(t.secondaire && t.secondaire.n);
+    if (cib && cib > 0 && (inc !== null || sec !== null)) {
+      const bar = el('div', 'bar'); bar.setAttribute('role', 'img');
+      const pOff = inc !== null ? Math.min(100, inc / cib * 100) : 0;
+      const pSec = sec !== null ? Math.min(100, sec / cib * 100) : 0;
+      if (pSec > pOff) { const s = el('div', 'sec'); s.style.width = Math.max(pSec, 1.5) + '%'; bar.append(s); }
+      if (inc !== null) { const o = el('div', 'off'); o.style.width = Math.max(pOff, inc > 0 ? 1.5 : 0) + '%'; bar.append(o); }
+      bar.setAttribute('aria-label', L().barAria(showNum(t.inclusions), showNum(t.cible)));
+      btn.append(bar);
+    }
+    const nums = el('div', 'nums');
+    const nn = el('span'); nn.append(el('span', 'n', showNum(t.inclusions)), document.createTextNode(` / ${t.cible && (t.cible.n != null || T(t.cible, 'texte')) ? showNum(t.cible) : L().targetNd}`));
+    nums.append(nn);
+    // L'anglais colle le signe pour cent au nombre, le français l'espace.
+    const pct = (r) => state.lang === 'en' ? (r > 0 && r < 1 ? '< 1%' : `${Math.round(r)}%`) : (r > 0 && r < 1 ? '< 1 %' : `${Math.round(r)} %`);
+    if (inc !== null && cib) nums.append(el('span', 'pct', pct(inc / cib * 100)));
+    if (t.secondaire && (sec !== null || T(t.secondaire, 'texte'))) nums.append(el('span', 'sec-n', `${showNum(t.secondaire)}*${t.secondaire.date ? ' ' + L().on + ' ' + shortDate(t.secondaire.date) : ''}`));
+    btn.append(nums);
+    const armsKnown = (t.bras || []).filter((b) => num(b.n) !== null || T(b, 'texte'));
+    if (armsKnown.length > 1 || (armsKnown.length === 1 && (t.bras || []).length > 1)) {
+      const arms = el('div', 'arms');
+      armsKnown.forEach((b) => arms.append(armRow(b)));
+      btn.append(arms);
+    }
+    btn.addEventListener('mouseenter', () => openPop(btn, t, false));
+    btn.addEventListener('mouseleave', softClose);
+    btn.addEventListener('focus', () => openPop(btn, t, false));
+    btn.addEventListener('blur', (e) => { if (!pop.contains(e.relatedTarget)) softClose(); });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); if (popOwner === btn && pinned) closePop(); else openPop(btn, t, true); });
+    cell.append(btn);
+
+    const dd = el('div', 'date date-d', (t.inclusions && t.inclusions.date) ? fmtDate(t.inclusions.date) : L().nd);
+    const dv = el('div', 'date date-v', t.date_verif ? fmtDate(t.date_verif) : L().nd);
+
+    const more = el('button', 'more', L().more); more.type = 'button'; more.setAttribute('aria-expanded', 'false');
+    const detailId = 'detail-' + t.id; more.setAttribute('aria-controls', detailId);
+
+    main.append(name, ref, statut, cell, dd, dv, more);
+
+    // Ligne détaillée
+    const detail = el('dl', 'detail'); detail.id = detailId; detail.hidden = true;
+    const item = (label, content, wide) => {
+      const w = el('div', wide ? 'wide' : null); w.append(el('dt', null, label));
+      const d = el('dd'); if (content instanceof Node) d.append(content); else d.textContent = content || L().nd;
+      w.append(d); detail.append(w);
+    };
+    const pis = TA(t, 'pis'), pays = TA(t, 'pays');
+    item(L().pis, pis.length ? pis.join(' ; ') : L().nd);
+    item(L().sponsors, T(t, 'sponsors'));
+    item(L().countries, pays.length ? pays.join(', ') : L().nd);
+    item(L().aim, T(t, 'but'), true);
+    if (t.bras && t.bras.length) {
+      const ul = el('ul');
+      t.bras.forEach((b) => { const li = el('li'); li.textContent = T(b, 'nom') + (num(b.n) !== null || T(b, 'texte') ? ` — ${showNum(b)}${b.date ? ' ' + L().on + ' ' + fmtDate(b.date) : ''}` : ''); ul.append(li); });
+      item(L().arms, ul, true);
+    }
+    if (t.liens && t.liens.length) {
+      const ul = el('ul'); t.liens.forEach((l) => { const li = el('li'); li.append(link(l)); ul.append(li); });
+      item(L().links, ul, true);
+    }
+    more.addEventListener('click', () => {
+      const open = detail.hidden; detail.hidden = !open;
+      more.textContent = open ? L().less : L().more; more.setAttribute('aria-expanded', String(open));
+    });
+
+    art.append(main, detail);
+    return art;
+  };
+
+  const matches = (t) => {
+    if (state.virus !== 'Tous' && agentOf(t) !== state.virus) return false;
+    if (state.mol === AUCUNE ? molsOf(t).length > 0 : (state.mol && !molsOf(t).includes(state.mol))) return false;
+    if (!state.q) return true;
+    // La recherche porte sur les deux langues : un terme anglais trouve la ligne même en vue française.
+    const texts = [];
+    ['etude', 'objet', 'statut', 'sponsors', 'but'].forEach((k) => texts.push(t[k], t[k + '_en']));
+    texts.push(...molsOf(t), ...[...MOL_EN.entries()].filter(([k]) => molsOf(t).includes(k)).map(([, v]) => v));
+    texts.push(t.agent, ...(t.pis || []), ...(t.pis_en || []), ...(t.pays || []), ...(t.pays_en || []));
+    (t.reference || []).forEach((r) => texts.push(r.label, r.label_en));
+    (t.bras || []).forEach((b) => texts.push(b.nom, b.nom_en));
+    return texts.filter(Boolean).join(' ').toLowerCase().includes(state.q);
+  };
+  // Ordre : phase décroissante (IV, III, II/III, II, IIB, IIA/IIB, IIA, I/II, I, OBS, 0),
+  // puis inclusions décroissantes (officiel, à défaut secondaire ; n.d. en dernier), puis nom.
+  const PHASE_RANK = { 'IV': 10, 'III': 9, 'II/III': 8, 'II': 7, 'IIB': 6, 'IIA/IIB': 5, 'IIA': 4, 'I/II': 3, 'I': 2, 'OBS': 1, '0': 0 };
+  const phaseRank = (t) => PHASE_RANK[String(t.phase || '').toUpperCase()] ?? -1;
+  const inclusionsOf = (t) => {
+    const off = num(t.inclusions && t.inclusions.n);
+    if (off !== null) return off;
+    const sec = num(t.secondaire && t.secondaire.n);
+    return sec !== null ? sec : -1;
+  };
+  const order = (a, b) => (phaseRank(b) - phaseRank(a)) || (inclusionsOf(b) - inclusionsOf(a)) || String(T(a, 'etude')).localeCompare(String(T(b, 'etude')), state.lang);
+
+  // Textes fixes et filtres : reconstruits à chaque changement de langue.
+  const chips = document.getElementById('chips'), chipsVirus = document.getElementById('chips-virus');
+  const search = document.getElementById('search'), legend = document.getElementById('legend');
+  const sections = document.getElementById('sections');
+
+  const buildLang = () => {
+    const box = document.getElementById('lang'); box.replaceChildren();
+    [['fr', 'FR'], ['en', 'EN']].forEach(([code, label]) => {
+      const b = el('button', null, label); b.type = 'button'; b.dataset.lang = code;
+      b.setAttribute('aria-pressed', String(state.lang === code));
+      b.setAttribute('aria-label', code === 'fr' ? 'Version française' : 'English version');
+      b.addEventListener('click', () => {
+        if (state.lang === code) return;
+        state.lang = code;
+        try { localStorage.setItem('filovirus-lang', code); } catch (e) {}
+        renderAll();
+      });
+      box.append(b);
+    });
+  };
+  const buildChips = () => {
+    chips.replaceChildren();
+    ['Toutes', ...CATS].forEach((c) => {
+      const n = c === 'Toutes' ? ESSAIS.length : ESSAIS.filter((t) => t.categorie === c).length;
+      const b = el('button', 'chip'); b.type = 'button'; b.dataset.cat = c;
+      b.append(document.createTextNode(c === 'Toutes' ? L().all : L().cats[c]), el('b', null, String(n)));
+      b.setAttribute('aria-pressed', String(c === state.cat));
+      b.addEventListener('click', () => { state.cat = c; chips.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cat === c))); render(); });
+      chips.append(b);
+    });
+    chipsVirus.replaceChildren(el('span', 'chips-label', L().virusLabel));
+    ['Tous', ...agents].forEach((v) => {
+      const n = v === 'Tous' ? ESSAIS.length : ESSAIS.filter((t) => agentOf(t) === v).length;
+      const b = el('button', 'chip'); b.type = 'button'; b.dataset.virus = v;
+      b.title = v === 'Tous' ? L().allVirusTitle : v;
+      b.append(document.createTextNode(v === 'Tous' ? L().allVirus : (L().virusNames[v] || v)), el('b', null, String(n)));
+      b.setAttribute('aria-pressed', String(v === state.virus));
+      b.addEventListener('click', () => { state.virus = v; chipsVirus.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.virus === v))); render(); });
+      chipsVirus.append(b);
+    });
+    chipsVirus.hidden = agents.length < 2;
+    // Menu des molécules : les plus étudiées d'abord, puis par nom ; les études sans produit en dernier.
+    const sel = document.getElementById('mol'); sel.replaceChildren();
+    document.getElementById('t-mol').textContent = L().molLabel;
+    const compte = new Map();
+    ESSAIS.forEach((t) => molsOf(t).forEach((k) => compte.set(k, (compte.get(k) || 0) + 1)));
+    const sans = ESSAIS.filter((t) => !molsOf(t).length).length;
+    const opt = (value, label, n) => { const o = el('option', null, n == null ? label : `${label} (${n})`); o.value = value; sel.append(o); };
+    opt('', L().molAll, null);
+    [...compte.keys()].sort((a, b) => (compte.get(b) - compte.get(a)) || molLabel(a).localeCompare(molLabel(b), state.lang))
+      .forEach((k) => opt(k, molLabel(k), compte.get(k)));
+    if (sans) opt(AUCUNE, L().molNone, sans);
+    if (state.mol && state.mol !== AUCUNE && !compte.has(state.mol)) state.mol = '';
+    sel.value = state.mol;
+    sel.classList.toggle('active', !!state.mol);
+    sel.closest('.chips').hidden = compte.size < 2;
+  };
+  const buildStatic = () => {
+    document.documentElement.lang = L().htmlLang;
+    document.getElementById('t-title').textContent = L().title;
+    document.getElementById('t-sub').textContent = L().sub;
+    document.getElementById('t-badge').textContent = L().badge;
+    document.getElementById('asof').textContent = L().asof(ESSAIS.length, latest ? fmtDate(latest) : L().nd);
+    document.getElementById('t-foot').textContent = L().foot;
+    search.placeholder = L().search; search.setAttribute('aria-label', L().searchAria);
+    legend.replaceChildren();
+    L().legend.forEach(([tier, text, label]) => {
+      const s = el('span'); const p = el('span', 'phase', text); p.dataset.tier = tier;
+      p.style.minWidth = tier === 'obs' ? '34px' : '26px'; p.style.height = '18px';
+      s.append(p, document.createTextNode(' ' + label)); legend.append(s);
+    });
+    [[L().legendOff, ''], [L().legendSec, ' sec']].forEach(([label, cls]) => {
+      const s = el('span'); s.append(el('span', 'swatch' + cls), document.createTextNode(' ' + label)); legend.append(s);
+    });
+  };
+
+  const render = () => {
+    closePop();
+    sections.replaceChildren();
+    CATS.filter((c) => state.cat === 'Toutes' || state.cat === c).forEach((c) => {
+      const all = ESSAIS.filter((t) => t.categorie === c);
+      const rows = all.filter(matches).sort(order);
+      const sec = el('section', 'section'); sec.id = c === 'Vaccins' ? 'vaccins' : c === 'Traitements et PEP' ? 'traitements' : 'observationnelles';
+      const h = el('h2', null, L().cats[c]);
+      h.append(el('small', null, (state.q || state.virus !== 'Tous' || state.mol) ? L().outOf(rows.length, all.length) : L().studies(all.length)));
+      const list = el('div', 'list');
+      const cols = el('div', 'cols'); L().cols.forEach((x) => cols.append(el('div', null, x)));
+      list.append(cols);
+      rows.forEach((t) => list.append(trialRow(t)));
+      if (!rows.length) list.append(el('p', 'empty', state.q ? L().noMatch : (state.mol ? L().noFilter : L().noVirus)));
+      sec.append(h, list);
+      sections.append(sec);
+    });
+  };
+  const renderAll = () => { buildLang(); buildStatic(); buildChips(); render(); };
+
+  search.addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
+  document.getElementById('mol').addEventListener('change', (e) => { state.mol = e.target.value; e.target.classList.toggle('active', !!state.mol); render(); });
+  renderAll();
+})();
+</script>
